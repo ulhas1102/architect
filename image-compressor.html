@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptiPix — Make every pixel count.</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        surface: { 900: '#080B12', 800: '#0D111A', 700: '#111722', 600: '#161D2D', 500: '#202938', 400: '#2A3548' },
+                        accent: { DEFAULT: '#7C3AED', light: '#8B5CF6', dim: '#5B21B6', glow: 'rgba(124,58,237,0.15)' },
+                        cyan: { DEFAULT: '#22D3EE', dim: '#0E7490', glow: 'rgba(34,211,238,0.12)' },
+                        emerald: { DEFAULT: '#10B981', glow: 'rgba(16,185,129,0.12)' },
+                        amber: { DEFAULT: '#F59E0B' },
+                        rose: { DEFAULT: '#EF4444' }
+                    },
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    letterSpacing: { tighter: '-0.03em', tight: '-0.02em' }
+                }
+            }
+        }
+    </script>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: #080B12;
+            color: #e2e8f0;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #202938;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2A3548;
+        }
+
+        .nav-glass {
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            background: rgba(8, 11, 18, 0.78);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #8B5CF6 0%, #22D3EE 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .upload-zone {
+            border: 1.5px dashed #202938;
+            transition: border-color 0.25s ease, background-color 0.25s ease;
+        }
+
+        .upload-zone:hover {
+            border-color: #2A3548;
+        }
+
+        .upload-zone.drag-active {
+            border-color: #7C3AED;
+            background-color: rgba(124, 58, 237, 0.04);
+        }
+
+        .upload-zone.drag-active .drop-icon {
+            transform: translateY(-3px) scale(1.05);
+        }
+
+        .drop-icon {
+            transition: transform 0.3s ease;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 4px;
+            border-radius: 2px;
+            background: #202938;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #7C3AED;
+            border: 2px solid #080B12;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+            cursor: pointer;
+            transition: box-shadow 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            box-shadow: 0 0 0 5px rgba(124, 58, 237, 0.3);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #7C3AED;
+            border: 2px solid #080B12;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+            cursor: pointer;
+        }
+
+        input[type="range"]:focus-visible::-webkit-slider-thumb {
+            box-shadow: 0 0 0 5px rgba(124, 58, 237, 0.4);
+        }
+
+        select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .progress-bar {
+            height: 3px;
+            border-radius: 1.5px;
+            background: #202938;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 1.5px;
+            background: linear-gradient(90deg, #7C3AED, #8B5CF6);
+            transition: width 0.3s ease;
+        }
+
+        .card-enter {
+            animation: cardSlideIn 0.35s ease forwards;
+        }
+
+        @keyframes cardSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .savings-ring {
+            transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .comparison-slider {
+            cursor: ew-resize;
+            touch-action: none;
+        }
+
+        .comparison-handle {
+            cursor: ew-resize;
+            touch-action: none;
+        }
+
+        .modal-backdrop {
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .toast-enter {
+            animation: toastIn 0.3s ease forwards;
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .toast-exit {
+            animation: toastOut 0.25s ease forwards;
+        }
+
+        @keyframes toastOut {
+            from {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+
+            to {
+                opacity: 0;
+                transform: translateY(-8px) scale(0.95);
+            }
+        }
+
+        .pixel-dot {
+            animation: pixelPulse 3s ease-in-out infinite;
+        }
+
+        .pixel-dot:nth-child(2) {
+            animation-delay: 0.4s;
+        }
+
+        .pixel-dot:nth-child(3) {
+            animation-delay: 0.8s;
+        }
+
+        .pixel-dot:nth-child(4) {
+            animation-delay: 1.2s;
+        }
+
+        .pixel-dot:nth-child(5) {
+            animation-delay: 1.6s;
+        }
+
+        @keyframes pixelPulse {
+
+            0%,
+            100% {
+                opacity: 0.25;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        .mobile-menu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .mobile-menu.open {
+            max-height: 300px;
+        }
+
+        .advanced-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, opacity 0.2s ease;
+            opacity: 0;
+        }
+
+        .advanced-content.open {
+            max-height: 120px;
+            opacity: 1;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        .btn-primary {
+            background: #7C3AED;
+            transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease;
+        }
+
+        .btn-primary:hover {
+            background: #8B5CF6;
+            box-shadow: 0 4px 16px rgba(124, 58, 237, 0.25);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-ghost {
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+
+        .btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .file-card {
+            transition: border-color 0.2s ease;
+        }
+
+        .file-card:hover {
+            border-color: #2A3548;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen antialiased">
+
+    <!-- Navigation -->
+    <nav class="nav-glass fixed top-0 left-0 right-0 z-50 border-b border-surface-500/50" role="navigation"
+        aria-label="Main navigation">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-14">
+                <!-- Logo -->
+                <a href="#" class="flex items-center gap-2.5 flex-shrink-0" aria-label="OptiPix home">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="9" y="2" width="4" height="4" rx="0.8" fill="#202938" />
+                        <rect x="15" y="8" width="4" height="4" rx="0.8" fill="#7C3AED" />
+                        <rect x="9" y="8" width="4" height="4" rx="0.8" fill="#202938" />
+                        <rect x="3" y="8" width="4" height="4" rx="0.8" fill="#22D3EE" opacity="0.5" />
+                        <rect x="9" y="14" width="4" height="4" rx="0.8" fill="#22D3EE" opacity="0.3" />
+                        <rect x="15" y="14" width="4" height="4" rx="0.8" fill="#7C3AED" opacity="0.4" />
+                        <rect x="9" y="20" width="4" height="4" rx="0.8" fill="#202938" />
+                    </svg>
+                    <span class="text-sm font-bold tracking-tight text-white">Opti<span
+                            class="text-accent">Pix</span></span>
+                </a>
+
+                <!-- Center nav (desktop) -->
+                <div class="hidden md:flex items-center gap-1">
+                    <a href="#workspace"
+                        class="px-3 py-1.5 text-xs font-medium text-white bg-white/5 rounded-md">Compress</a>
+                    <span class="px-3 py-1.5 text-xs font-medium text-slate-500 cursor-default"
+                        title="Coming soon">Convert</span>
+                    <span class="px-3 py-1.5 text-xs font-medium text-slate-500 cursor-default"
+                        title="Coming soon">Resize</span>
+                    <span class="px-3 py-1.5 text-xs font-medium text-slate-500 cursor-default"
+                        title="Coming soon">Optimize</span>
+                </div>
+
+                <!-- Right nav (desktop) -->
+                <div class="hidden md:flex items-center gap-3">
+                    <a href="#privacy" class="text-xs text-slate-400 hover:text-white transition-colors">Privacy</a>
+                    <button
+                        class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-300 hover:bg-white/5 transition-colors"
+                        aria-label="Dark mode active" title="Dark mode">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                        </svg>
+                    </button>
+                    <a href="#workspace"
+                        class="btn-primary text-xs font-semibold text-white px-4 py-1.5 rounded-lg inline-flex items-center gap-1.5">Open
+                        Compressor</a>
+                </div>
+
+                <!-- Mobile menu button -->
+                <button id="mobileMenuBtn"
+                    class="md:hidden w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+                    aria-label="Toggle menu" aria-expanded="false" aria-controls="mobileMenu">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round">
+                        <line x1="4" y1="6" x2="20" y2="6" />
+                        <line x1="4" y1="12" x2="20" y2="12" />
+                        <line x1="4" y1="18" x2="20" y2="18" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Mobile menu -->
+            <div id="mobileMenu" class="mobile-menu md:hidden border-t border-surface-500/50">
+                <div class="py-3 space-y-1">
+                    <a href="#workspace"
+                        class="block px-3 py-2 text-sm font-medium text-white bg-white/5 rounded-lg mobile-nav-link">Compress</a>
+                    <span class="block px-3 py-2 text-sm text-slate-600 cursor-default">Convert — Coming soon</span>
+                    <span class="block px-3 py-2 text-sm text-slate-600 cursor-default">Resize — Coming soon</span>
+                    <span class="block px-3 py-2 text-sm text-slate-600 cursor-default">Optimize — Coming soon</span>
+                    <div class="pt-2 mt-2 border-t border-surface-500/30 flex items-center gap-3 px-3">
+                        <a href="#privacy" class="text-sm text-slate-400 mobile-nav-link">Privacy</a>
+                        <a href="#workspace"
+                            class="btn-primary text-xs font-semibold text-white px-4 py-1.5 rounded-lg ml-auto mobile-nav-link">Open
+                            Compressor</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <!-- Hero -->
+        <section class="pt-24 pb-10 sm:pt-28 sm:pb-14 relative overflow-hidden">
+            <div class="absolute inset-0 pointer-events-none" aria-hidden="true">
+                <div
+                    class="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-accent/5 blur-[120px] rounded-full">
+                </div>
+            </div>
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 text-center relative z-10">
+                <p class="text-[11px] font-semibold tracking-[0.2em] uppercase text-accent-light/70 mb-4">Private Image
+                    Tools</p>
+                <h1
+                    class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1] mb-4">
+                    Make every <span class="gradient-text">pixel</span> count.
+                </h1>
+                <p class="text-sm sm:text-base text-slate-400 max-w-lg mx-auto leading-relaxed mb-6">
+                    Compress and optimize your images in seconds.<br class="hidden sm:block">Fast, private and
+                    completely browser-based.
+                </p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <span
+                        class="inline-flex items-center gap-2 text-xs text-slate-300 bg-surface-700/80 border border-surface-500/60 px-3.5 py-1.5 rounded-full">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                        Your images never leave your device
+                    </span>
+                    <span class="text-xs text-slate-600">No uploads &middot; No account &middot; No tracking</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Workspace -->
+        <section id="workspace" class="pb-20 scroll-mt-20">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div
+                    class="bg-surface-800 border border-surface-500/60 rounded-2xl overflow-hidden shadow-2xl shadow-black/20">
+
+                    <!-- Workspace Header -->
+                    <div class="px-5 sm:px-6 pt-5 pb-0">
+                        <h2 class="text-base font-bold text-white tracking-tight">Image Compressor</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Reduce file size while keeping your images looking
+                            sharp.</p>
+                    </div>
+
+                    <!-- Upload Area -->
+                    <div id="uploadSection" class="px-5 sm:px-6 pt-5 pb-5">
+                        <div id="uploadZone"
+                            class="upload-zone rounded-xl px-6 py-10 sm:py-14 text-center cursor-pointer relative"
+                            role="button" tabindex="0" aria-label="Upload images. Click or drag and drop.">
+                            <input type="file" id="fileInput" class="hidden" accept="image/jpeg,image/png,image/webp"
+                                multiple aria-hidden="true">
+
+                            <!-- Empty State -->
+                            <div id="emptyState">
+                                <div class="flex items-center justify-center gap-1.5 mb-5" aria-hidden="true">
+                                    <span class="pixel-dot w-1.5 h-1.5 rounded-sm bg-accent/40"></span>
+                                    <span class="pixel-dot w-1.5 h-1.5 rounded-sm bg-cyan/30"></span>
+                                    <span class="pixel-dot w-1.5 h-1.5 rounded-sm bg-accent/30"></span>
+                                    <span class="pixel-dot w-1.5 h-1.5 rounded-sm bg-cyan/20"></span>
+                                    <span class="pixel-dot w-1.5 h-1.5 rounded-sm bg-accent/25"></span>
+                                </div>
+                                <div
+                                    class="drop-icon inline-flex items-center justify-center w-10 h-10 rounded-xl bg-surface-700 border border-surface-500/50 mb-4">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7C3AED"
+                                        stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7">
+                                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                                        <circle cx="8.5" cy="8.5" r="1.5" />
+                                        <path d="M21 15l-5-5L5 21" />
+                                    </svg>
+                                </div>
+                                <p id="dropText" class="text-sm font-medium text-white mb-1">Drop images here</p>
+                                <p class="text-xs text-slate-500 mb-4">or browse from your device</p>
+                                <div class="flex items-center justify-center gap-2 mb-2">
+                                    <span
+                                        class="text-[10px] font-medium text-slate-500 bg-surface-700 px-2 py-0.5 rounded">JPG</span>
+                                    <span
+                                        class="text-[10px] font-medium text-slate-500 bg-surface-700 px-2 py-0.5 rounded">PNG</span>
+                                    <span
+                                        class="text-[10px] font-medium text-slate-500 bg-surface-700 px-2 py-0.5 rounded">WebP</span>
+                                </div>
+                                <p class="text-[10px] text-slate-600">Multiple files supported</p>
+                            </div>
+
+                            <!-- Compact Add-More State -->
+                            <div id="addMoreState" class="hidden">
+                                <div class="flex items-center justify-center gap-2">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7C3AED"
+                                        stroke-width="2" stroke-linecap="round">
+                                        <line x1="12" y1="5" x2="12" y2="19" />
+                                        <line x1="5" y1="12" x2="19" y2="12" />
+                                    </svg>
+                                    <span class="text-xs font-medium text-accent-light">Add more images</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Settings Panel -->
+                    <div id="settingsPanel" class="hidden px-5 sm:px-6 pb-4">
+                        <div class="border-t border-surface-500/40 pt-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-[11px] font-semibold tracking-wider uppercase text-slate-400">
+                                    Optimization Settings</h3>
+                                <button id="advancedToggle"
+                                    class="flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-300 transition-colors"
+                                    aria-expanded="false" aria-controls="advancedContent">
+                                    Advanced
+                                    <svg id="advancedChevron" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                                        stroke-linejoin="round" class="transition-transform duration-200">
+                                        <polyline points="6 9 12 15 18 9" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                                <!-- Quality -->
+                                <div>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <label for="qualitySlider"
+                                            class="text-xs font-medium text-slate-300">Quality</label>
+                                        <span id="qualityValue"
+                                            class="text-xs font-semibold text-accent-light tabular-nums">80%</span>
+                                    </div>
+                                    <input type="range" id="qualitySlider" class="w-full" min="10" max="100" value="80"
+                                        aria-label="Compression quality">
+                                    <div class="flex justify-between mt-1">
+                                        <span class="text-[10px] text-slate-600">Smaller file</span>
+                                        <span class="text-[10px] text-slate-600">Better quality</span>
+                                    </div>
+                                </div>
+
+                                <!-- Max Dimensions -->
+                                <div>
+                                    <label for="dimensionSelect"
+                                        class="text-xs font-medium text-slate-300 mb-2 block">Maximum dimensions</label>
+                                    <select id="dimensionSelect"
+                                        class="w-full bg-surface-700 border border-surface-500/70 text-xs text-white rounded-lg px-3 py-2 pr-8 focus:outline-none focus:border-accent/50 focus:ring-1 focus:ring-accent/20">
+                                        <option value="original">Original</option>
+                                        <option value="1920">1920px</option>
+                                        <option value="1600">1600px</option>
+                                        <option value="1280" selected>1280px</option>
+                                        <option value="1024">1024px</option>
+                                        <option value="800">800px</option>
+                                    </select>
+                                </div>
+
+                                <!-- Output Format -->
+                                <div>
+                                    <label for="formatSelect"
+                                        class="text-xs font-medium text-slate-300 mb-2 block">Output format</label>
+                                    <select id="formatSelect"
+                                        class="w-full bg-surface-700 border border-surface-500/70 text-xs text-white rounded-lg px-3 py-2 pr-8 focus:outline-none focus:border-accent/50 focus:ring-1 focus:ring-accent/20">
+                                        <option value="auto">Auto</option>
+                                        <option value="image/jpeg">JPG</option>
+                                        <option value="image/png">PNG</option>
+                                        <option value="image/webp">WebP</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Advanced Settings -->
+                            <div id="advancedContent" class="advanced-content">
+                                <div class="pt-3 mt-3 border-t border-surface-500/30 flex flex-wrap gap-x-6 gap-y-2">
+                                    <label
+                                        class="flex items-center gap-2 cursor-pointer text-xs text-slate-400 hover:text-slate-200 transition-colors">
+                                        <input type="radio" name="metadata" value="preserve" checked
+                                            class="w-3.5 h-3.5 text-accent bg-surface-700 border-surface-500 focus:ring-accent/30 focus:ring-offset-0">
+                                        Preserve metadata
+                                    </label>
+                                    <label
+                                        class="flex items-center gap-2 cursor-pointer text-xs text-slate-400 hover:text-slate-200 transition-colors">
+                                        <input type="radio" name="metadata" value="strip"
+                                            class="w-3.5 h-3.5 text-accent bg-surface-700 border-surface-500 focus:ring-accent/30 focus:ring-offset-0">
+                                        Strip metadata
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-400">
+                                        <input type="checkbox" id="maintainAspect" checked disabled
+                                            class="w-3.5 h-3.5 text-accent bg-surface-700 border-surface-500 rounded focus:ring-accent/30 focus:ring-offset-0">
+                                        Maintain aspect ratio
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Queue -->
+                    <div id="queueSection" class="hidden">
+                        <div
+                            class="px-5 sm:px-6 py-2.5 border-t border-surface-500/40 flex items-center justify-between">
+                            <h3 class="text-[11px] font-semibold tracking-wider uppercase text-slate-500"
+                                id="queueLabel">Queue</h3>
+                            <button id="clearAllBtn"
+                                class="text-[11px] text-slate-500 hover:text-rose transition-colors">Clear all</button>
+                        </div>
+                        <div id="queueList" class="px-5 sm:px-6 pb-4 space-y-2 max-h-[420px] overflow-y-auto"
+                            role="list" aria-label="Image queue">
+                        </div>
+                    </div>
+
+                    <!-- Summary -->
+                    <div id="summarySection" class="hidden">
+                        <div class="border-t border-surface-500/40 px-5 sm:px-6 py-6">
+                            <div class="text-center mb-6">
+                                <p class="text-[11px] font-semibold tracking-wider uppercase text-emerald mb-1">
+                                    Optimization Complete</p>
+                                <p id="summaryCount" class="text-sm text-slate-400"></p>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row items-center justify-center gap-8 sm:gap-12 mb-6">
+                                <!-- Savings Ring -->
+                                <div class="relative flex-shrink-0" role="img" aria-label="Savings percentage">
+                                    <svg width="120" height="120" viewBox="0 0 120 120">
+                                        <circle cx="60" cy="60" r="50" fill="none" stroke="#202938" stroke-width="7" />
+                                        <circle id="savingsCircle" class="savings-ring" cx="60" cy="60" r="50"
+                                            fill="none" stroke="url(#ringGradient)" stroke-width="7"
+                                            stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
+                                            transform="rotate(-90 60 60)" />
+                                        <defs>
+                                            <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                                <stop offset="0%" stop-color="#7C3AED" />
+                                                <stop offset="100%" stop-color="#22D3EE" />
+                                            </linearGradient>
+                                        </defs>
+                                    </svg>
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                        <span id="savingsPercent"
+                                            class="text-2xl font-extrabold text-white tabular-nums">0%</span>
+                                        <span class="text-[9px] text-slate-500 uppercase tracking-wider">saved</span>
+                                    </div>
+                                </div>
+
+                                <!-- Stats -->
+                                <div class="grid grid-cols-3 gap-6 sm:gap-8 text-center">
+                                    <div>
+                                        <p class="text-[10px] text-slate-500 uppercase tracking-wider mb-1">Original</p>
+                                        <p id="summaryOriginal" class="text-sm font-bold text-white tabular-nums">0 MB
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[10px] text-slate-500 uppercase tracking-wider mb-1">Optimized
+                                        </p>
+                                        <p id="summaryOptimized" class="text-sm font-bold text-white tabular-nums">0 MB
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <p class="text-[10px] text-slate-500 uppercase tracking-wider mb-1">You saved
+                                        </p>
+                                        <p id="summarySaved" class="text-sm font-bold text-emerald tabular-nums">0 MB
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                                <button id="downloadAllBtn"
+                                    class="btn-primary text-sm font-semibold text-white px-6 py-2.5 rounded-lg inline-flex items-center gap-2">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                        <polyline points="7 10 12 15 17 10" />
+                                        <line x1="12" y1="15" x2="12" y2="3" />
+                                    </svg>
+                                    Download All
+                                </button>
+                                <span id="zipLabel" class="text-[11px] text-slate-500 hidden">ZIP download</span>
+                                <button id="optimizeMoreBtn"
+                                    class="btn-ghost text-sm font-medium text-slate-400 px-5 py-2.5 rounded-lg">Optimize
+                                    More</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Features -->
+        <section class="py-20 border-t border-surface-500/30">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h2 class="text-xl sm:text-2xl font-bold text-white text-center tracking-tight mb-3">Built for better
+                    images.</h2>
+                <p class="text-sm text-slate-500 text-center mb-12 max-w-md mx-auto">Everything you need to optimize
+                    images, with nothing you don't.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div
+                        class="bg-surface-700 border border-surface-500/50 rounded-xl p-5 group hover:border-surface-400/50 transition-colors">
+                        <div class="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center mb-3">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7C3AED"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                        </div>
+                        <h3 class="text-sm font-semibold text-white mb-1">Private by Default</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Your images are processed directly in your
+                            browser. Nothing is uploaded to any server.</p>
+                    </div>
+                    <div
+                        class="bg-surface-700 border border-surface-500/50 rounded-xl p-5 group hover:border-surface-400/50 transition-colors">
+                        <div class="w-9 h-9 rounded-lg bg-cyan/10 flex items-center justify-center mb-3">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22D3EE"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10" />
+                            </svg>
+                        </div>
+                        <h3 class="text-sm font-semibold text-white mb-1">Fast Processing</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Web Workers keep the interface responsive
+                            while images are optimized in the background.</p>
+                    </div>
+                    <div
+                        class="bg-surface-700 border border-surface-500/50 rounded-xl p-5 group hover:border-surface-400/50 transition-colors">
+                        <div class="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center mb-3">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7C3AED"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="3" />
+                                <path
+                                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                            </svg>
+                        </div>
+                        <h3 class="text-sm font-semibold text-white mb-1">Quality Control</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Choose the right balance between file size and
+                            image quality with precise controls.</p>
+                    </div>
+                    <div
+                        class="bg-surface-700 border border-surface-500/50 rounded-xl p-5 group hover:border-surface-400/50 transition-colors">
+                        <div class="w-9 h-9 rounded-lg bg-cyan/10 flex items-center justify-center mb-3">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22D3EE"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="2" width="20" height="20" rx="2.18" />
+                                <line x1="7" y1="2" x2="7" y2="22" />
+                                <line x1="17" y1="2" x2="17" y2="22" />
+                                <line x1="2" y1="12" x2="22" y2="12" />
+                                <line x1="2" y1="7" x2="7" y2="7" />
+                                <line x1="2" y1="17" x2="7" y2="17" />
+                                <line x1="17" y1="17" x2="22" y2="17" />
+                                <line x1="17" y1="7" x2="22" y2="7" />
+                            </svg>
+                        </div>
+                        <h3 class="text-sm font-semibold text-white mb-1">Batch Ready</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Optimize multiple images and download them
+                            together as a single ZIP file.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tool Ecosystem -->
+        <section class="py-20 border-t border-surface-500/30">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h2 class="text-xl sm:text-2xl font-bold text-white text-center tracking-tight mb-3">One workspace.
+                    Every image task.</h2>
+                <p class="text-sm text-slate-500 text-center mb-12">More tools are on the way. Start with compression
+                    today.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div
+                        class="bg-surface-700 border border-accent/20 rounded-xl p-5 relative overflow-hidden group hover:border-accent/30 transition-colors">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-accent/5 rounded-bl-[60px] pointer-events-none">
+                        </div>
+                        <div class="relative">
+                            <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center mb-3">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7C3AED"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+                                </svg>
+                            </div>
+                            <h3 class="text-sm font-semibold text-white mb-1">Compress</h3>
+                            <p class="text-xs text-slate-500 mb-4">Reduce image file size without visible quality loss.
+                            </p>
+                            <a href="#workspace"
+                                class="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-light hover:text-accent transition-colors">
+                                Compress
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                    <polyline points="12 5 19 12 12 19" />
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="bg-surface-700 border border-surface-500/50 rounded-xl p-5 opacity-60">
+                        <div class="w-8 h-8 rounded-lg bg-surface-600 flex items-center justify-center mb-3">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="17 1 21 5 17 9" />
+                                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                                <polyline points="7 23 3 19 7 15" />
+                                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                            </svg>
+                        </div>
+                        <h3 class="text-sm font-semibold text-white mb-1">Convert</h3>
+                        <p class="text-xs text-slate-500 mb-4">Switch between supported image formats.</p>
+                        <span class="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <polyline points="12 6 12 12 16 14" />
+                            </svg>
+                            Coming soon
+                        </span>
+                    </div>
+                    <div class="bg-surface-700 border border-surface-500/50 rounded-xl p-5 opacity-60">
+                        <div class="w-8 h-8 rounded-lg bg-surface-600 flex items-center justify-center mb-3">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" />
+                                <path d="M9 3v18M3 9h18" />
+                            </svg>
+                        </div>
+                        <h3 class="text-sm font-semibold text-white mb-1">Resize</h3>
+                        <p class="text-xs text-slate-500 mb-4">Prepare images for websites and social media.</p>
+                        <span class="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <polyline points="12 6 12 12 16 14" />
+                            </svg>
+                            Coming soon
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Privacy -->
+        <section id="privacy" class="py-20 border-t border-surface-500/30 scroll-mt-20">
+            <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald/10 mb-6">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                        <polyline points="9 12 11 14 15 10" />
+                    </svg>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight mb-4">Your images belong to you.</h2>
+                <p class="text-sm text-slate-400 leading-relaxed max-w-md mx-auto mb-8">
+                    OptiPix processes your images locally in your browser. Your files are not uploaded to our servers.
+                    Every computation happens on your device.
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <span
+                        class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 bg-surface-700 border border-surface-500/50 px-3.5 py-1.5 rounded-full">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        No Uploads
+                    </span>
+                    <span
+                        class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 bg-surface-700 border border-surface-500/50 px-3.5 py-1.5 rounded-full">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        No Account
+                    </span>
+                    <span
+                        class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 bg-surface-700 border border-surface-500/50 px-3.5 py-1.5 rounded-full">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        No Tracking
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- How It Works -->
+        <section class="py-20 border-t border-surface-500/30">
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+                <h2 class="text-xl sm:text-2xl font-bold text-white text-center tracking-tight mb-14">How it works</h2>
+                <div class="relative">
+                    <!-- Timeline line (desktop) -->
+                    <div class="hidden sm:block absolute top-8 left-[16.67%] right-[16.67%] h-px bg-surface-500/50"
+                        aria-hidden="true"></div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-10 sm:gap-6">
+                        <div class="text-center relative">
+                            <div
+                                class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-surface-700 border border-surface-500/50 text-accent font-extrabold text-lg mb-4 relative z-10">
+                                01</div>
+                            <h3 class="text-sm font-semibold text-white mb-1">Upload</h3>
+                            <p class="text-xs text-slate-500">Choose one or multiple images from your device.</p>
+                        </div>
+                        <div class="text-center relative">
+                            <div
+                                class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-surface-700 border border-surface-500/50 text-cyan font-extrabold text-lg mb-4 relative z-10">
+                                02</div>
+                            <h3 class="text-sm font-semibold text-white mb-1">Optimize</h3>
+                            <p class="text-xs text-slate-500">OptiPix compresses them locally in your browser.</p>
+                        </div>
+                        <div class="text-center relative">
+                            <div
+                                class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-surface-700 border border-surface-500/50 text-emerald font-extrabold text-lg mb-4 relative z-10">
+                                03</div>
+                            <h3 class="text-sm font-semibold text-white mb-1">Download</h3>
+                            <p class="text-xs text-slate-500">Save optimized images instantly, individually or as ZIP.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Supported Formats -->
+        <section class="py-14 border-t border-surface-500/30">
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <p class="text-[11px] font-semibold tracking-wider uppercase text-slate-500 mb-5">Supported Formats</p>
+                <div class="flex items-center justify-center gap-3">
+                    <span
+                        class="px-4 py-2 bg-surface-700 border border-surface-500/50 rounded-lg text-sm font-semibold text-white">JPG</span>
+                    <span
+                        class="px-4 py-2 bg-surface-700 border border-surface-500/50 rounded-lg text-sm font-semibold text-white">PNG</span>
+                    <span
+                        class="px-4 py-2 bg-surface-700 border border-surface-500/50 rounded-lg text-sm font-semibold text-white">WebP</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-surface-500/30 py-12">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-6 mb-8">
+                <div class="text-center sm:text-left">
+                    <a href="#" class="inline-flex items-center gap-2 mb-1">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <rect x="9" y="2" width="4" height="4" rx="0.8" fill="#202938" />
+                            <rect x="15" y="8" width="4" height="4" rx="0.8" fill="#7C3AED" />
+                            <rect x="9" y="8" width="4" height="4" rx="0.8" fill="#202938" />
+                            <rect x="3" y="8" width="4" height="4" rx="0.8" fill="#22D3EE" opacity="0.5" />
+                            <rect x="9" y="14" width="4" height="4" rx="0.8" fill="#22D3EE" opacity="0.3" />
+                        </svg>
+                        <span class="text-sm font-bold text-white tracking-tight">OptiPix</span>
+                    </a>
+                    <p class="text-xs text-slate-600">Make every pixel count.</p>
+                </div>
+                <nav class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs"
+                    aria-label="Footer navigation">
+                    <a href="#workspace" class="text-slate-500 hover:text-white transition-colors">Compress</a>
+                    <span class="text-slate-700">Convert</span>
+                    <span class="text-slate-700">Resize</span>
+                    <span class="text-slate-700">Optimize</span>
+                    <span class="text-slate-700/50">|</span>
+                    <a href="#privacy" class="text-slate-500 hover:text-white transition-colors">Privacy</a>
+                    <span class="text-slate-700">About</span>
+                </nav>
+            </div>
+            <div
+                class="pt-6 border-t border-surface-500/20 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <p class="text-[11px] text-slate-600">&copy; 2026 OptiPix</p>
+                <p class="text-[11px] text-slate-700">Built for fast, private image optimization.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Preview Modal -->
+    <div id="previewModal" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true"
+        aria-label="Image comparison preview">
+        <div class="modal-backdrop absolute inset-0 bg-surface-900/80" id="modalBackdrop"></div>
+        <div class="relative z-10 flex items-center justify-center min-h-full p-4">
+            <div
+                class="bg-surface-700 border border-surface-500/60 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-2xl shadow-black/40">
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between px-5 py-3.5 border-b border-surface-500/40">
+                    <div class="min-w-0 flex-1 mr-4">
+                        <h3 id="modalTitle" class="text-sm font-semibold text-white truncate"></h3>
+                        <div class="flex items-center gap-3 mt-0.5">
+                            <span id="modalOrigSize" class="text-[11px] text-slate-500 tabular-nums"></span>
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#64748b"
+                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                            <span id="modalOptSize" class="text-[11px] text-white font-medium tabular-nums"></span>
+                            <span id="modalSavings" class="text-[11px] font-semibold text-emerald tabular-nums"></span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <button id="modalDownloadBtn"
+                            class="btn-primary text-xs font-semibold text-white px-3.5 py-1.5 rounded-lg inline-flex items-center gap-1.5">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                            Download
+                        </button>
+                        <button id="modalCloseBtn"
+                            class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+                            aria-label="Close preview">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round">
+                                <line x1="18" y1="6" x2="6" y2="18" />
+                                <line x1="6" y1="6" x2="18" y2="18" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <!-- Modal Body: Comparison -->
+                <div class="p-4">
+                    <div id="comparisonContainer" class="relative rounded-lg overflow-hidden bg-surface-900 select-none"
+                        style="max-height:60vh">
+                        <img id="compAfterImg" class="block w-full h-auto" alt="Optimized image">
+                        <div id="compBeforeClip" class="absolute top-0 left-0 h-full overflow-hidden" style="width:50%">
+                            <img id="compBeforeImg" class="block h-auto" alt="Original image">
+                        </div>
+                        <div id="compHandle" class="comparison-handle absolute top-0 h-full"
+                            style="left:50%;width:3px;background:white;">
+                            <div
+                                class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white shadow-lg flex items-center justify-center">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#080B12"
+                                    stroke-width="3" stroke-linecap="round">
+                                    <path d="M8 4l-6 8 6 8" />
+                                    <path d="M16 4l6 8-6 8" />
+                                </svg>
+                            </div>
+                        </div>
+                        <!-- Labels -->
+                        <div
+                            class="absolute top-3 left-3 bg-black/60 text-[10px] font-semibold text-white px-2 py-0.5 rounded pointer-events-none">
+                            Original</div>
+                        <div
+                            class="absolute top-3 right-3 bg-black/60 text-[10px] font-semibold text-emerald px-2 py-0.5 rounded pointer-events-none">
+                            Optimized</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"
+        aria-live="polite"></div>
+
+    <script>
+            (function () {
+                'use strict';
+
+                /* ============================================
+                   STATE
+                   ============================================ */
+                const state = {
+                    files: [],
+                    settings: {
+                        quality: 80,
+                        maxDimensions: 'original',
+                        outputFormat: 'auto',
+                        preserveMetadata: true
+                    },
+                    isProcessing: false,
+                    nextId: 1
+                };
+
+                /* ============================================
+                   FORMAT UTILITIES
+                   ============================================ */
+                const Format = {
+                    bytes(bytes) {
+                        if (bytes === 0) return '0 B';
+                        const units = ['B', 'KB', 'MB', 'GB'];
+                        const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+                        return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + ' ' + units[i];
+                    },
+                    percent(value) {
+                        return Math.round(value) + '%';
+                    },
+                    extension(filename) {
+                        return filename.split('.').pop().toLowerCase();
+                    },
+                    mimeType(format) {
+                        const map = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'auto': null };
+                        return map[format] || null;
+                    },
+                    outputFilename(originalName, mimeType) {
+                        if (!mimeType) return originalName;
+                        const base = originalName.replace(/\.[^.]+$/, '');
+                        const ext = this.mimeType(mimeType);
+                        return base + '.' + ext;
+                    }
+                };
+
+                /* ============================================
+                   VALIDATION
+                   ============================================ */
+                const Validation = {
+                    ACCEPTED_TYPES: ['image/jpeg', 'image/png', 'image/webp'],
+                    MAX_SIZE: 50 * 1024 * 1024, // 50MB
+
+                    validate(file) {
+                        if (!this.ACCEPTED_TYPES.includes(file.type)) {
+                            return { valid: false, error: 'Unsupported format: ' + (file.type || 'unknown') };
+                        }
+                        if (file.size > this.MAX_SIZE) {
+                            return { valid: false, error: 'File exceeds 50 MB limit' };
+                        }
+                        if (file.size === 0) {
+                            return { valid: false, error: 'File is empty' };
+                        }
+                        return { valid: true };
+                    }
+                };
+
+                /* ============================================
+                   IMAGE PROCESSOR
+                   ============================================ */
+                const Processor = {
+                    async compress(file, settings, onProgress) {
+                        const options = {
+                            maxSizeMB: 100,
+                            useWebWorker: true,
+                            initialQuality: settings.quality / 100,
+                            preserveExif: settings.preserveMetadata,
+                            onProgress: onProgress || function () { }
+                        };
+
+                        if (settings.maxDimensions !== 'original') {
+                            options.maxWidthOrHeight = parseInt(settings.maxDimensions, 10);
+                        }
+
+                        if (settings.outputFormat !== 'auto') {
+                            options.fileType = settings.outputFormat;
+                        }
+
+                        const result = await imageCompression(file, options);
+
+                        // If compressed is larger, return original
+                        if (result.size >= file.size) {
+                            return { blob: file, wasLarger: true };
+                        }
+
+                        return { blob: result, wasLarger: false };
+                    }
+                };
+
+                /* ============================================
+                   ZIP GENERATOR
+                   ============================================ */
+                const Zipper = {
+                    async createZip(files) {
+                        const zip = new JSZip();
+                        const folder = zip.folder('optipix-optimized');
+
+                        for (const file of files) {
+                            if (file.compressedBlob) {
+                                folder.file(file.outputName, file.compressedBlob);
+                            }
+                        }
+
+                        return zip.generateAsync({
+                            type: 'blob',
+                            compression: 'STORE'
+                        });
+                    }
+                };
+
+                /* ============================================
+                   TOAST NOTIFICATIONS
+                   ============================================ */
+                const Toast = {
+                    show(message, type) {
+                        type = type || 'info';
+                        const container = document.getElementById('toastContainer');
+                        const colors = {
+                            info: 'border-accent/30',
+                            success: 'border-emerald/30',
+                            error: 'border-rose/30'
+                        };
+                        const icons = {
+                            info: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+                            success: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+                            error: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
+                        };
+
+                        const toast = document.createElement('div');
+                        toast.className = 'toast-enter pointer-events-auto flex items-center gap-2.5 bg-surface-700 border ' + colors[type] + ' rounded-xl px-4 py-3 shadow-xl shadow-black/30 text-xs text-white max-w-xs';
+                        toast.innerHTML = icons[type] + '<span>' + message + '</span>';
+                        container.appendChild(toast);
+
+                        setTimeout(function () {
+                            toast.classList.remove('toast-enter');
+                            toast.classList.add('toast-exit');
+                            toast.addEventListener('animationend', function () {
+                                if (toast.parentNode) toast.parentNode.removeChild(toast);
+                            });
+                        }, 3000);
+                    }
+                };
+
+                /* ============================================
+                   UI CONTROLLER
+                   ============================================ */
+                const UI = {
+                    elements: {},
+
+                    init() {
+                        this.elements = {
+                            uploadZone: document.getElementById('uploadZone'),
+                            fileInput: document.getElementById('fileInput'),
+                            emptyState: document.getElementById('emptyState'),
+                            addMoreState: document.getElementById('addMoreState'),
+                            dropText: document.getElementById('dropText'),
+                            settingsPanel: document.getElementById('settingsPanel'),
+                            queueSection: document.getElementById('queueSection'),
+                            queueList: document.getElementById('queueList'),
+                            queueLabel: document.getElementById('queueLabel'),
+                            summarySection: document.getElementById('summarySection'),
+                            qualitySlider: document.getElementById('qualitySlider'),
+                            qualityValue: document.getElementById('qualityValue'),
+                            dimensionSelect: document.getElementById('dimensionSelect'),
+                            formatSelect: document.getElementById('formatSelect'),
+                            advancedToggle: document.getElementById('advancedToggle'),
+                            advancedContent: document.getElementById('advancedContent'),
+                            advancedChevron: document.getElementById('advancedChevron'),
+                            clearAllBtn: document.getElementById('clearAllBtn'),
+                            downloadAllBtn: document.getElementById('downloadAllBtn'),
+                            optimizeMoreBtn: document.getElementById('optimizeMoreBtn'),
+                            zipLabel: document.getElementById('zipLabel'),
+                            summaryCount: document.getElementById('summaryCount'),
+                            summaryOriginal: document.getElementById('summaryOriginal'),
+                            summaryOptimized: document.getElementById('summaryOptimized'),
+                            summarySaved: document.getElementById('summarySaved'),
+                            savingsCircle: document.getElementById('savingsCircle'),
+                            savingsPercent: document.getElementById('savingsPercent'),
+                            previewModal: document.getElementById('previewModal'),
+                            modalBackdrop: document.getElementById('modalBackdrop'),
+                            modalCloseBtn: document.getElementById('modalCloseBtn'),
+                            modalDownloadBtn: document.getElementById('modalDownloadBtn'),
+                            modalTitle: document.getElementById('modalTitle'),
+                            modalOrigSize: document.getElementById('modalOrigSize'),
+                            modalOptSize: document.getElementById('modalOptSize'),
+                            modalSavings: document.getElementById('modalSavings'),
+                            compBeforeImg: document.getElementById('compBeforeImg'),
+                            compAfterImg: document.getElementById('compAfterImg'),
+                            compBeforeClip: document.getElementById('compBeforeClip'),
+                            compHandle: document.getElementById('compHandle'),
+                            comparisonContainer: document.getElementById('comparisonContainer'),
+                            mobileMenuBtn: document.getElementById('mobileMenuBtn'),
+                            mobileMenu: document.getElementById('mobileMenu')
+                        };
+
+                        // Check WebP support for format dropdown
+                        this.checkFormatSupport();
+                    },
+
+                    checkFormatSupport() {
+                        // browser-image-compression handles WebP conversion
+                        // We keep all options available since the library handles format conversion
+                    },
+
+                    showEmptyState() {
+                        this.elements.emptyState.classList.remove('hidden');
+                        this.elements.addMoreState.classList.add('hidden');
+                    },
+
+                    showAddMoreState() {
+                        this.elements.emptyState.classList.add('hidden');
+                        this.elements.addMoreState.classList.remove('hidden');
+                    },
+
+                    showSettings() {
+                        this.elements.settingsPanel.classList.remove('hidden');
+                    },
+
+                    hideSettings() {
+                        this.elements.settingsPanel.classList.add('hidden');
+                    },
+
+                    showQueue() {
+                        this.elements.queueSection.classList.remove('hidden');
+                    },
+
+                    hideQueue() {
+                        this.elements.queueSection.classList.add('hidden');
+                    },
+
+                    showSummary() {
+                        this.elements.summarySection.classList.remove('hidden');
+                    },
+
+                    hideSummary() {
+                        this.elements.summarySection.classList.add('hidden');
+                    },
+
+                    updateQueueLabel() {
+                        var count = state.files.length;
+                        this.elements.queueLabel.textContent = 'Queue (' + count + ')';
+                    },
+
+                    createFileCard(fileEntry) {
+                        var card = document.createElement('div');
+                        card.className = 'card-enter file-card bg-surface-700/60 border border-surface-500/40 rounded-xl p-3.5';
+                        card.setAttribute('role', 'listitem');
+                        card.dataset.id = fileEntry.id;
+
+                        card.innerHTML =
+                            '<div class="flex items-start gap-3">' +
+                            '<div class="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-surface-600 overflow-hidden flex-shrink-0">' +
+                            '<img src="" alt="" class="w-full h-full object-cover" data-thumb>' +
+                            '</div>' +
+                            '<div class="flex-1 min-w-0">' +
+                            '<div class="flex items-start justify-between gap-2">' +
+                            '<div class="min-w-0">' +
+                            '<p class="text-sm font-medium text-white truncate">' + this.escapeHtml(fileEntry.file.name) + '</p>' +
+                            '<p class="text-[11px] text-slate-500 mt-0.5">' + fileEntry.file.type.split('/')[1].toUpperCase() + ' &middot; ' + Format.bytes(fileEntry.file.size) + '</p>' +
+                            '</div>' +
+                            '<button class="w-6 h-6 flex items-center justify-center rounded text-slate-600 hover:text-rose hover:bg-rose/10 transition-colors flex-shrink-0 remove-btn" aria-label="Remove ' + this.escapeHtml(fileEntry.file.name) + '" title="Remove">' +
+                            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+                            '</button>' +
+                            '</div>' +
+                            '<div class="result-area hidden mt-2">' +
+                            '<div class="flex items-center gap-2 text-[11px]">' +
+                            '<span class="text-slate-500 tabular-nums">' + Format.bytes(fileEntry.file.size) + '</span>' +
+                            '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>' +
+                            '<span class="text-white font-medium tabular-nums result-size">—</span>' +
+                            '<span class="ml-auto font-semibold tabular-nums result-reduction">—</span>' +
+                            '</div>' +
+                            '</div>' +
+                            '<div class="progress-area mt-2">' +
+                            '<div class="flex items-center justify-between mb-1">' +
+                            '<span class="text-[10px] text-slate-500 status-text">Pending</span>' +
+                            '<span class="text-[10px] text-slate-500 tabular-nums progress-pct"></span>' +
+                            '</div>' +
+                            '<div class="progress-bar">' +
+                            '<div class="progress-fill" style="width:0%"></div>' +
+                            '</div>' +
+                            '</div>' +
+                            '<div class="error-area hidden mt-2">' +
+                            '<p class="text-[11px] text-rose error-text"></p>' +
+                            '</div>' +
+                            '<div class="actions-area hidden mt-2.5 flex items-center gap-3">' +
+                            '<button class="text-[11px] text-slate-400 hover:text-white transition-colors flex items-center gap-1 preview-btn" aria-label="Preview ' + this.escapeHtml(fileEntry.file.name) + '">' +
+                            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>' +
+                            'Preview' +
+                            '</button>' +
+                            '<button class="btn-primary text-[11px] font-semibold text-white px-3 py-1 rounded-lg inline-flex items-center gap-1 download-btn">' +
+                            '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
+                            'Download' +
+                            '</button>' +
+                            '</div>' +
+                            '</div>' +
+                            '</div>';
+
+                        // Set thumbnail
+                        var thumb = card.querySelector('[data-thumb]');
+                        if (thumb && fileEntry.thumbnailUrl) {
+                            thumb.src = fileEntry.thumbnailUrl;
+                        }
+
+                        return card;
+                    },
+
+                    updateProgress(id, progress, statusText) {
+                        var card = this.elements.queueList.querySelector('[data-id="' + id + '"]');
+                        if (!card) return;
+
+                        var fill = card.querySelector('.progress-fill');
+                        var pct = card.querySelector('.progress-pct');
+                        var status = card.querySelector('.status-text');
+
+                        if (fill) fill.style.width = progress + '%';
+                        if (pct) pct.textContent = progress > 0 && progress < 100 ? Math.round(progress) + '%' : '';
+                        if (status) {
+                            status.textContent = statusText;
+                            if (statusText === 'Complete') {
+                                status.className = 'text-[10px] font-medium text-emerald';
+                            } else if (statusText === 'Failed') {
+                                status.className = 'text-[10px] font-medium text-rose';
+                            }
+                        }
+                    },
+
+                    showComplete(id, entry) {
+                        var card = this.elements.queueList.querySelector('[data-id="' + id + '"]');
+                        if (!card) return;
+
+                        card.querySelector('.progress-area').classList.add('hidden');
+                        card.querySelector('.result-area').classList.remove('hidden');
+                        card.querySelector('.actions-area').classList.remove('hidden');
+
+                        var sizeEl = card.querySelector('.result-size');
+                        var reductionEl = card.querySelector('.result-reduction');
+
+                        sizeEl.textContent = Format.bytes(entry.compressedSize);
+
+                        if (entry.wasLarger) {
+                            reductionEl.textContent = 'No reduction';
+                            reductionEl.className = 'ml-auto font-semibold tabular-nums text-amber';
+                        } else {
+                            reductionEl.textContent = Format.percent(entry.reduction) + ' smaller';
+                            reductionEl.className = 'ml-auto font-semibold tabular-nums text-emerald';
+                        }
+                    },
+
+                    showError(id, errorMsg) {
+                        var card = this.elements.queueList.querySelector('[data-id="' + id + '"]');
+                        if (!card) return;
+
+                        card.querySelector('.progress-area').classList.add('hidden');
+                        card.querySelector('.error-area').classList.remove('hidden');
+                        card.querySelector('.error-text').textContent = errorMsg;
+                    },
+
+                    removeCard(id) {
+                        var card = this.elements.queueList.querySelector('[data-id="' + id + '"]');
+                        if (card && card.parentNode) {
+                            card.parentNode.removeChild(card);
+                        }
+                    },
+
+                    updateSummary() {
+                        var completed = state.files.filter(function (f) { return f.status === 'complete'; });
+                        if (completed.length === 0) {
+                            this.hideSummary();
+                            return;
+                        }
+
+                        var totalOriginal = 0;
+                        var totalOptimized = 0;
+
+                        for (var i = 0; i < completed.length; i++) {
+                            totalOriginal += completed[i].file.size;
+                            totalOptimized += completed[i].compressedSize;
+                        }
+
+                        var saved = totalOriginal - totalOptimized;
+                        var savingsPercent = totalOriginal > 0 ? (saved / totalOriginal) * 100 : 0;
+
+                        this.elements.summaryCount.textContent = completed.length + (completed.length === 1 ? ' image optimized' : ' images optimized');
+                        this.elements.summaryOriginal.textContent = Format.bytes(totalOriginal);
+                        this.elements.summaryOptimized.textContent = Format.bytes(totalOptimized);
+                        this.elements.summarySaved.textContent = Format.bytes(Math.max(0, saved));
+                        this.elements.savingsPercent.textContent = Format.percent(Math.max(0, savingsPercent));
+
+                        // Animate ring
+                        var circumference = 2 * Math.PI * 50; // r=50
+                        var offset = circumference * (1 - Math.max(0, savingsPercent) / 100);
+                        this.elements.savingsCircle.style.strokeDashoffset = offset;
+
+                        // Show/hide ZIP label
+                        if (completed.length > 1) {
+                            this.elements.zipLabel.classList.remove('hidden');
+                        } else {
+                            this.elements.zipLabel.classList.add('hidden');
+                        }
+
+                        this.showSummary();
+                    },
+
+                    openPreview(entry) {
+                        if (!entry.compressedBlob || !entry.thumbnailUrl) return;
+
+                        var self = this;
+                        var optimizedUrl = URL.createObjectURL(entry.compressedBlob);
+
+                        this.elements.modalTitle.textContent = entry.outputName;
+                        this.elements.modalOrigSize.textContent = 'Original: ' + Format.bytes(entry.file.size);
+                        this.elements.modalOptSize.textContent = 'Optimized: ' + Format.bytes(entry.compressedSize);
+
+                        if (entry.wasLarger) {
+                            this.elements.modalSavings.textContent = 'No reduction';
+                            this.elements.modalSavings.className = 'text-[11px] font-semibold text-amber tabular-nums';
+                        } else {
+                            this.elements.modalSavings.textContent = Format.percent(entry.reduction) + ' smaller';
+                            this.elements.modalSavings.className = 'text-[11px] font-semibold text-emerald tabular-nums';
+                        }
+
+                        this.elements.compBeforeImg.src = entry.thumbnailUrl;
+                        this.elements.compAfterImg.src = optimizedUrl;
+
+                        // Reset slider position
+                        var setSliderPos = function (pct) {
+                            self.elements.compBeforeClip.style.width = pct + '%';
+                            self.elements.compHandle.style.left = pct + '%';
+                            self.elements.compBeforeImg.style.width = self.elements.comparisonContainer.offsetWidth + 'px';
+                        };
+
+                        var onImageReady = function () {
+                            setSliderPos(50);
+                            self.elements.previewModal.classList.remove('hidden');
+                            document.body.style.overflow = 'hidden';
+                        };
+
+                        if (self.elements.compAfterImg.complete) {
+                            onImageReady();
+                        } else {
+                            self.elements.compAfterImg.onload = onImageReady;
+                        }
+
+                        // Store for cleanup
+                        this._previewOptUrl = optimizedUrl;
+
+                        // Slider interaction
+                        var dragging = false;
+
+                        var getPosition = function (clientX) {
+                            var rect = self.elements.comparisonContainer.getBoundingClientRect();
+                            var pct = ((clientX - rect.left) / rect.width) * 100;
+                            return Math.max(0, Math.min(100, pct));
+                        };
+
+                        self.elements.compHandle.addEventListener('mousedown', function (e) {
+                            dragging = true;
+                            e.preventDefault();
+                        });
+                        self.elements.compHandle.addEventListener('touchstart', function (e) {
+                            dragging = true;
+                        }, { passive: true });
+
+                        document.addEventListener('mousemove', function (e) {
+                            if (dragging) setSliderPos(getPosition(e.clientX));
+                        });
+                        document.addEventListener('touchmove', function (e) {
+                            if (dragging) setSliderPos(getPosition(e.touches[0].clientX));
+                        }, { passive: true });
+
+                        document.addEventListener('mouseup', function () { dragging = false; });
+                        document.addEventListener('touchend', function () { dragging = false; });
+
+                        // Click to move
+                        self.elements.comparisonContainer.addEventListener('click', function (e) {
+                            if (self.elements.compHandle.contains(e.target)) return;
+                            setSliderPos(getPosition(e.clientX));
+                        });
+
+                        // Store entry for download button
+                        this._previewEntry = entry;
+                    },
+
+                    closePreview() {
+                        this.elements.previewModal.classList.add('hidden');
+                        document.body.style.overflow = '';
+
+                        if (this._previewOptUrl) {
+                            URL.revokeObjectURL(this._previewOptUrl);
+                            this._previewOptUrl = null;
+                        }
+                    },
+
+                    escapeHtml(str) {
+                        var div = document.createElement('div');
+                        div.textContent = str;
+                        return div.innerHTML;
+                    }
+                };
+
+                /* ============================================
+                   APP CONTROLLER
+                   ============================================ */
+                const App = {
+                    init() {
+                        UI.init();
+                        this.bindEvents();
+                    },
+
+                    bindEvents() {
+                        var self = this;
+                        var el = UI.elements;
+
+                        // Upload zone click
+                        el.uploadZone.addEventListener('click', function () {
+                            el.fileInput.click();
+                        });
+
+                        // Upload zone keyboard
+                        el.uploadZone.addEventListener('keydown', function (e) {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                el.fileInput.click();
+                            }
+                        });
+
+                        // File input change
+                        el.fileInput.addEventListener('change', function (e) {
+                            if (e.target.files.length > 0) {
+                                self.handleFiles(e.target.files);
+                            }
+                            e.target.value = '';
+                        });
+
+                        // Drag and drop
+                        el.uploadZone.addEventListener('dragenter', function (e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            el.uploadZone.classList.add('drag-active');
+                            el.dropText.textContent = 'Drop to optimize';
+                        });
+
+                        el.uploadZone.addEventListener('dragover', function (e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            el.uploadZone.classList.add('drag-active');
+                            el.dropText.textContent = 'Drop to optimize';
+                        });
+
+                        el.uploadZone.addEventListener('dragleave', function (e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            // Only remove if truly leaving the zone
+                            if (!el.uploadZone.contains(e.relatedTarget)) {
+                                el.uploadZone.classList.remove('drag-active');
+                                el.dropText.textContent = 'Drop images here';
+                            }
+                        });
+
+                        el.uploadZone.addEventListener('drop', function (e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            el.uploadZone.classList.remove('drag-active');
+                            el.dropText.textContent = 'Drop images here';
+                            if (e.dataTransfer.files.length > 0) {
+                                self.handleFiles(e.dataTransfer.files);
+                            }
+                        });
+
+                        // Quality slider
+                        el.qualitySlider.addEventListener('input', function () {
+                            state.settings.quality = parseInt(this.value, 10);
+                            el.qualityValue.textContent = this.value + '%';
+                        });
+
+                        // Dimension select
+                        el.dimensionSelect.addEventListener('change', function () {
+                            state.settings.maxDimensions = this.value;
+                        });
+
+                        // Format select
+                        el.formatSelect.addEventListener('change', function () {
+                            state.settings.outputFormat = this.value;
+                        });
+
+                        // Metadata radios
+                        document.querySelectorAll('input[name="metadata"]').forEach(function (radio) {
+                            radio.addEventListener('change', function () {
+                                state.settings.preserveMetadata = (this.value === 'preserve');
+                            });
+                        });
+
+                        // Advanced toggle
+                        el.advancedToggle.addEventListener('click', function () {
+                            var isOpen = el.advancedContent.classList.toggle('open');
+                            el.advancedChevron.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0)';
+                            el.advancedToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                        });
+
+                        // Clear all
+                        el.clearAllBtn.addEventListener('click', function () {
+                            self.clearAll();
+                        });
+
+                        // Download all
+                        el.downloadAllBtn.addEventListener('click', function () {
+                            self.downloadAll();
+                        });
+
+                        // Optimize more
+                        el.optimizeMoreBtn.addEventListener('click', function () {
+                            self.optimizeMore();
+                        });
+
+                        // Queue delegation
+                        el.queueList.addEventListener('click', function (e) {
+                            var card = e.target.closest('[data-id]');
+                            if (!card) return;
+                            var id = parseInt(card.dataset.id, 10);
+
+                            if (e.target.closest('.remove-btn')) {
+                                self.removeFile(id);
+                                return;
+                            }
+                            if (e.target.closest('.preview-btn')) {
+                                var entry = state.files.find(function (f) { return f.id === id; });
+                                if (entry) UI.openPreview(entry);
+                                return;
+                            }
+                            if (e.target.closest('.download-btn')) {
+                                var entry2 = state.files.find(function (f) { return f.id === id; });
+                                if (entry2) self.downloadFile(entry2);
+                                return;
+                            }
+                        });
+
+                        // Modal close
+                        el.modalCloseBtn.addEventListener('click', function () { UI.closePreview(); });
+                        el.modalBackdrop.addEventListener('click', function () { UI.closePreview(); });
+
+                        // Modal download
+                        el.modalDownloadBtn.addEventListener('click', function () {
+                            if (UI._previewEntry) self.downloadFile(UI._previewEntry);
+                        });
+
+                        // Escape to close modal
+                        document.addEventListener('keydown', function (e) {
+                            if (e.key === 'Escape' && !el.previewModal.classList.contains('hidden')) {
+                                UI.closePreview();
+                            }
+                        });
+
+                        // Mobile menu
+                        el.mobileMenuBtn.addEventListener('click', function () {
+                            var isOpen = el.mobileMenu.classList.toggle('open');
+                            el.mobileMenuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                        });
+
+                        // Close mobile menu on link click
+                        document.querySelectorAll('.mobile-nav-link').forEach(function (link) {
+                            link.addEventListener('click', function () {
+                                el.mobileMenu.classList.remove('open');
+                                el.mobileMenuBtn.setAttribute('aria-expanded', 'false');
+                            });
+                        });
+                    },
+
+                    handleFiles(fileList) {
+                        var validFiles = [];
+                        var errorCount = 0;
+
+                        for (var i = 0; i < fileList.length; i++) {
+                            var file = fileList[i];
+                            var result = Validation.validate(file);
+
+                            if (!result.valid) {
+                                Toast.show(result.error, 'error');
+                                errorCount++;
+                                continue;
+                            }
+
+                            var id = state.nextId++;
+                            var thumbnailUrl = URL.createObjectURL(file);
+                            var outputFormat = state.settings.outputFormat;
+                            var outputName = file.name;
+
+                            if (outputFormat !== 'auto') {
+                                outputName = Format.outputFilename(file.name, outputFormat);
+                            }
+
+                            var entry = {
+                                id: id,
+                                file: file,
+                                thumbnailUrl: thumbnailUrl,
+                                compressedBlob: null,
+                                compressedSize: 0,
+                                reduction: 0,
+                                wasLarger: false,
+                                status: 'pending',
+                                outputName: outputName,
+                                settings: Object.assign({}, state.settings)
+                            };
+
+                            state.files.push(entry);
+                            validFiles.push(entry);
+                        }
+
+                        if (validFiles.length === 0) return;
+
+                        // Update UI state
+                        UI.showAddMoreState();
+                        UI.showSettings();
+                        UI.showQueue();
+                        UI.hideSummary();
+
+                        // Add cards
+                        for (var j = 0; j < validFiles.length; j++) {
+                            var card = UI.createFileCard(validFiles[j]);
+                            UI.elements.queueList.appendChild(card);
+                        }
+
+                        UI.updateQueueLabel();
+                        Toast.show(validFiles.length + (validFiles.length === 1 ? ' file added' : ' files added'), 'info');
+
+                        // Start processing
+                        if (!state.isProcessing) {
+                            this.processQueue();
+                        }
+                    },
+
+                    processQueue() {
+                        var self = this;
+                        state.isProcessing = true;
+
+                        var pending = state.files.filter(function (f) { return f.status === 'pending'; });
+
+                        function processNext(index) {
+                            if (index >= pending.length) {
+                                state.isProcessing = false;
+                                UI.updateSummary();
+
+                                var completed = state.files.filter(function (f) { return f.status === 'complete'; });
+                                var failed = state.files.filter(function (f) { return f.status === 'failed'; });
+
+                                if (completed.length > 0 && failed.length === 0) {
+                                    Toast.show('All images optimized successfully', 'success');
+                                } else if (failed.length > 0 && completed.length === 0) {
+                                    Toast.show('All images failed to process', 'error');
+                                } else if (failed.length > 0) {
+                                    Toast.show(failed.length + ' image(s) failed', 'error');
+                                }
+                                return;
+                            }
+
+                            var entry = pending[index];
+                            entry.status = 'processing';
+                            UI.updateProgress(entry.id, 0, 'Processing...');
+
+                            // Fallback progress simulation
+                            var progressInterval = setInterval(function () {
+                                var card = UI.elements.queueList.querySelector('[data-id="' + entry.id + '"]');
+                                if (!card || entry.status !== 'processing') {
+                                    clearInterval(progressInterval);
+                                    return;
+                                }
+                                var fill = card.querySelector('.progress-fill');
+                                if (fill) {
+                                    var current = parseFloat(fill.style.width) || 0;
+                                    if (current < 85) {
+                                        var increment = Math.random() * 3 + 0.5;
+                                        UI.updateProgress(entry.id, Math.min(current + increment, 85), 'Processing...');
+                                    }
+                                }
+                            }, 400);
+
+                            Processor.compress(entry.file, entry.settings, function (progress) {
+                                if (entry.status === 'processing') {
+                                    UI.updateProgress(entry.id, Math.min(progress, 95), 'Processing...');
+                                }
+                            }).then(function (result) {
+                                clearInterval(progressInterval);
+
+                                entry.compressedBlob = result.blob;
+                                entry.compressedSize = result.blob.size;
+                                entry.wasLarger = result.wasLarger;
+                                entry.reduction = ((entry.file.size - result.blob.size) / entry.file.size) * 100;
+                                entry.status = 'complete';
+
+                                UI.updateProgress(entry.id, 100, 'Complete');
+                                UI.showComplete(entry.id, entry);
+
+                                // Small delay before next for visual feedback
+                                setTimeout(function () { processNext(index + 1); }, 150);
+
+                            }).catch(function (err) {
+                                clearInterval(progressInterval);
+                                entry.status = 'failed';
+                                UI.updateProgress(entry.id, 0, 'Failed');
+                                UI.showError(entry.id, err.message || 'Compression failed');
+                                console.error('Compression error:', err);
+
+                                setTimeout(function () { processNext(index + 1); }, 150);
+                            });
+                        }
+
+                        processNext(0);
+                    },
+
+                    downloadFile(entry) {
+                        if (!entry.compressedBlob) return;
+
+                        var url = URL.createObjectURL(entry.compressedBlob);
+                        var a = document.createElement('a');
+                        a.href = url;
+                        a.download = entry.outputName;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+
+                        setTimeout(function () { URL.revokeObjectURL(url); }, 200);
+                    },
+
+                    downloadAll() {
+                        var self = this;
+                        var completed = state.files.filter(function (f) { return f.status === 'complete'; });
+
+                        if (completed.length === 0) return;
+
+                        if (completed.length === 1) {
+                            this.downloadFile(completed[0]);
+                            return;
+                        }
+
+                        UI.elements.downloadAllBtn.disabled = true;
+                        UI.elements.downloadAllBtn.innerHTML =
+                            '<svg class="animate-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v4m0 12v4m-7-3.93l2.83-2.83m8.48-8.48l2.83-2.83M2 12h4m12 0h4"/></svg> Creating ZIP...';
+
+                        Zipper.createZip(completed).then(function (blob) {
+                            var url = URL.createObjectURL(blob);
+                            var a = document.createElement('a');
+                            a.href = url;
+                            a.download = 'optipix-optimized.zip';
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+
+                            setTimeout(function () { URL.revokeObjectURL(url); }, 200);
+                            Toast.show('ZIP downloaded successfully', 'success');
+                        }).catch(function (err) {
+                            console.error('ZIP error:', err);
+                            Toast.show('Failed to create ZIP file', 'error');
+                        }).finally(function () {
+                            UI.elements.downloadAllBtn.disabled = false;
+                            UI.elements.downloadAllBtn.innerHTML =
+                                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download All';
+                        });
+                    },
+
+                    removeFile(id) {
+                        var index = state.files.findIndex(function (f) { return f.id === id; });
+                        if (index === -1) return;
+
+                        var entry = state.files[index];
+
+                        // Clean up object URL
+                        if (entry.thumbnailUrl) {
+                            URL.revokeObjectURL(entry.thumbnailUrl);
+                        }
+
+                        state.files.splice(index, 1);
+                        UI.removeCard(id);
+                        UI.updateQueueLabel();
+
+                        // Check if queue is empty
+                        if (state.files.length === 0) {
+                            this.resetToEmpty();
+                        } else {
+                            UI.updateSummary();
+                        }
+                    },
+
+                    clearAll() {
+                        // Clean up all object URLs
+                        for (var i = 0; i < state.files.length; i++) {
+                            if (state.files[i].thumbnailUrl) {
+                                URL.revokeObjectURL(state.files[i].thumbnailUrl);
+                            }
+                        }
+
+                        state.files = [];
+                        state.isProcessing = false;
+                        UI.elements.queueList.innerHTML = '';
+                        this.resetToEmpty();
+                    },
+
+                    optimizeMore() {
+                        this.clearAll();
+                        document.getElementById('workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    },
+
+                    resetToEmpty() {
+                        UI.showEmptyState();
+                        UI.hideSettings();
+                        UI.hideQueue();
+                        UI.hideSummary();
+                    }
+                };
+
+                /* ============================================
+                   INITIALIZE
+                   ============================================ */
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', function () { App.init(); });
+                } else {
+                    App.init();
+                }
+            })();
+    </script>
+</body>
+
+</html>

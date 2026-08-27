@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhotoForge - Pro Photo Editor</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-panel: #1e293b;
+            --border-color: #334155;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Navbar */
+        .navbar {
+            background-color: var(--bg-panel);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 1000;
+        }
+
+        /* Main Workspace Layout */
+        .workspace {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Sidebar Tools */
+        .sidebar {
+            width: 300px;
+            background-color: var(--bg-panel);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .sidebar-section {
+            padding: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sidebar-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #94a3b8;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        /* Canvas Area */
+        .canvas-container-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #0b1120;
+            overflow: auto;
+            padding: 2rem;
+            position: relative;
+        }
+
+        /* Checkered background for transparency visibility */
+        .canvas-bg {
+            background-image:
+                linear-gradient(45deg, #1e293b 25%, transparent 25%),
+                linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #1e293b 75%),
+                linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .btn-tool {
+            background-color: #334155;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            transition: 0.2s;
+        }
+
+        .btn-tool:hover {
+            background-color: #475569;
+            border-color: #64748b;
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1055;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <nav class="navbar px-3">
+        <div class="d-flex align-items-center">
+            <i class="bi bi-camera-fill fs-4 text-primary me-2"></i>
+            <span class="fs-5 fw-bold">PhotoForge</span>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-light btn-sm" onclick="document.getElementById('file-upload').click()">
+                <i class="bi bi-upload me-1"></i> Open Image
+            </button>
+            <input type="file" id="file-upload" class="d-none" accept="image/png, image/jpeg, image/webp"
+                onchange="uploadImage(event)">
+
+            <button class="btn btn-primary btn-sm" onclick="downloadImage()">
+                <i class="bi bi-download me-1"></i> Save Image
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Editor -->
+    <div class="workspace">
+        <!-- Sidebar Tools -->
+        <aside class="sidebar">
+
+            <!-- Canvas Size -->
+            <div class="sidebar-section">
+                <div class="sidebar-title">Canvas Size</div>
+                <div class="row g-2">
+                    <div class="col-6"><button class="btn btn-tool btn-sm w-100"
+                            onclick="changeCanvasSize(1080, 1080)">Instagram (1:1)</button></div>
+                    <div class="col-6"><button class="btn btn-tool btn-sm w-100"
+                            onclick="changeCanvasSize(1080, 1350)">Portrait (4:5)</button></div>
+                    <div class="col-6"><button class="btn btn-tool btn-sm w-100"
+                            onclick="changeCanvasSize(1920, 1080)">Story (16:9)</button></div>
+                    <div class="col-6"><button class="btn btn-tool btn-sm w-100"
+                            onclick="changeCanvasSize(1200, 628)">Twitter (Landscape)</button></div>
+                </div>
+            </div>
+
+            <!-- Rotate & Flip -->
+            <div class="sidebar-section">
+                <div class="sidebar-title">Rotate & Flip</div>
+                <div class="d-flex gap-2 mb-2">
+                    <button class="btn btn-tool btn-sm flex-fill py-2" onclick="rotateImage(-90)" title="Rotate Left">
+                        <i class="bi bi-arrow-counterclockwise fs-5"></i>
+                    </button>
+                    <button class="btn btn-tool btn-sm flex-fill py-2" onclick="rotateImage(90)" title="Rotate Right">
+                        <i class="bi bi-arrow-clockwise fs-5"></i>
+                    </button>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-tool btn-sm flex-fill py-2" onclick="flipImage('x')" title="Flip Horizontal">
+                        <i class="bi bi-symmetry-horizontal fs-5"></i>
+                    </button>
+                    <button class="btn btn-tool btn-sm flex-fill py-2" onclick="flipImage('y')" title="Flip Vertical">
+                        <i class="bi bi-symmetry-vertical fs-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cropping -->
+            <div class="sidebar-section">
+                <div class="sidebar-title">Crop Image</div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6"><button class="btn btn-tool btn-sm w-100" onclick="setCropRatio('free')">Free
+                            Crop</button></div>
+                    <div class="col-6"><button class="btn btn-tool btn-sm w-100" onclick="setCropRatio(1)">Square
+                            1:1</button></div>
+                    <div class="col-6"><button class="btn btn-tool btn-sm w-100" onclick="setCropRatio(16/9)">Wide
+                            16:9</button></div>
+                    <div class="col-6"><button class="btn btn-tool btn-sm w-100" onclick="setCropRatio(4/3)">Standard
+                            4:3</button></div>
+                </div>
+                <button class="btn btn-success btn-sm w-100" onclick="applyCrop()" id="btn-apply-crop"
+                    style="display:none;">
+                    <i class="bi bi-crop"></i> Apply Crop
+                </button>
+            </div>
+
+            <!-- Basic Filters -->
+            <div class="sidebar-section">
+                <div class="sidebar-title">Filters</div>
+                <label class="form-label small mb-1">Brightness</label>
+                <input type="range" class="form-range" min="-1" max="1" step="0.1" id="filter-brightness" value="0"
+                    onchange="applyFilters()">
+
+                <label class="form-label small mb-1 mt-2">Contrast</label>
+                <input type="range" class="form-range" min="-1" max="1" step="0.1" id="filter-contrast" value="0"
+                    onchange="applyFilters()">
+
+                <label class="form-label small mb-1 mt-2">Saturation</label>
+                <input type="range" class="form-range" min="-1" max="1" step="0.1" id="filter-saturation" value="0"
+                    onchange="applyFilters()">
+
+                <button class="btn btn-outline-danger btn-sm w-100 mt-3" onclick="resetFilters()">Reset Filters</button>
+            </div>
+        </aside>
+
+        <!-- Canvas Wrapper -->
+        <main class="canvas-container-wrapper" id="workspace">
+            <div class="canvas-bg">
+                <canvas id="editor-canvas"></canvas>
+            </div>
+        </main>
+    </div>
+
+    <!-- Bootstrap Toasts Container -->
+    <div class="toast-container">
+        <div id="liveToast" class="toast align-items-center text-bg-primary border-0" role="alert" aria-live="assertive"
+            aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toastMessage">Action successful.</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                    aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. BOOTSTRAP JS (Must load first to avoid "bootstrap is not defined" error) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- 2. FABRIC JS (For Canvas manipulation) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+
+    <!-- 3. YOUR CUSTOM LOGIC -->
+    <script>
+        let canvas;
+        let activeImage = null;
+        let cropZone = null;
+
+        // Initialize Fabric.js Canvas
+        window.onload = function () {
+            canvas = new fabric.Canvas('editor-canvas', {
+                width: 800,
+                height: 600,
+                preserveObjectStacking: true
+            });
+        };
+
+        // Make functions globally available to window so HTML 'onclick' can access them
+
+        // ---- TOAST NOTIFICATIONS ----
+        window.showToast = function (message) {
+            document.getElementById('toastMessage').innerText = message;
+            const toastEl = document.getElementById('liveToast');
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+        };
+
+        // ---- IMAGE UPLOAD (Handles file:/// locally using Data URL) ----
+        window.uploadImage = function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                const dataUrl = event.target.result;
+
+                fabric.Image.fromURL(dataUrl, function (img) {
+                    canvas.clear();
+                    activeImage = img;
+
+                    // Auto-resize canvas to match image dimensions
+                    changeCanvasSize(img.width, img.height);
+
+                    // Center image and make it selectable
+                    img.set({
+                        left: canvas.width / 2,
+                        top: canvas.height / 2,
+                        originX: 'center',
+                        originY: 'center'
+                    });
+
+                    canvas.add(img);
+                    canvas.setActiveObject(img);
+                    canvas.renderAll();
+
+                    // Reset filters
+                    resetFilters();
+                    showToast('Image loaded successfully');
+                });
+            };
+            reader.readAsDataURL(file);
+            e.target.value = ''; // Reset input
+        };
+
+        // ---- CANVAS RESIZE ----
+        window.changeCanvasSize = function (width, height) {
+            canvas.setWidth(width);
+            canvas.setHeight(height);
+
+            // Center active image if exists
+            if (activeImage) {
+                activeImage.center();
+            }
+
+            canvas.renderAll();
+            showToast(`Canvas resized to ${width}x${height}`);
+        };
+
+        // ---- ROTATE ----
+        window.rotateImage = function (angle) {
+            if (!activeImage) { showToast('Please open an image first'); return; }
+            const currentAngle = activeImage.angle || 0;
+            activeImage.set('angle', currentAngle + angle);
+            canvas.renderAll();
+            showToast(`Image rotated by ${angle}°`);
+        };
+
+        // ---- FLIP ----
+        window.flipImage = function (axis) {
+            if (!activeImage) { showToast('Please open an image first'); return; }
+
+            if (axis === 'x') {
+                activeImage.set('flipX', !activeImage.flipX);
+            } else if (axis === 'y') {
+                activeImage.set('flipY', !activeImage.flipY);
+            }
+
+            canvas.renderAll();
+            showToast(`Image flipped on ${axis.toUpperCase()} axis`);
+        };
+
+        // ---- CROP TOOLS ----
+        window.setCropRatio = function (ratio) {
+            if (!activeImage) { showToast('Please open an image first'); return; }
+
+            // Remove old crop zone if it exists
+            if (cropZone) { canvas.remove(cropZone); }
+
+            const w = canvas.width * 0.5;
+            const h = ratio === 'free' ? canvas.height * 0.5 : w / ratio;
+
+            cropZone = new fabric.Rect({
+                left: canvas.width / 2,
+                top: canvas.height / 2,
+                originX: 'center',
+                originY: 'center',
+                width: w,
+                height: h,
+                fill: 'rgba(0, 0, 0, 0.3)',
+                stroke: '#3b82f6',
+                strokeDashArray: [5, 5],
+                strokeWidth: 2,
+                cornerColor: '#3b82f6',
+                cornerSize: 12,
+                transparentCorners: false,
+                lockRotation: true
+            });
+
+            // If ratio is fixed, lock aspect ratio
+            if (ratio !== 'free') {
+                cropZone.setControlsVisibility({
+                    mt: false, mb: false, ml: false, mr: false // only corner resize allowed
+                });
+            }
+
+            canvas.add(cropZone);
+            canvas.setActiveObject(cropZone);
+            document.getElementById('btn-apply-crop').style.display = 'block';
+            showToast('Adjust the crop area, then click Apply Crop');
+        };
+
+        window.applyCrop = function () {
+            if (!cropZone || !activeImage) return;
+
+            // Get boundaries of the crop rectangle
+            const rect = cropZone.getBoundingRect();
+
+            // Export just that specific region as a Data URL
+            const croppedDataUrl = canvas.toDataURL({
+                left: rect.left,
+                top: rect.top,
+                width: rect.width,
+                height: rect.height,
+                format: 'png'
+            });
+
+            // Reload the cropped image onto a resized canvas
+            fabric.Image.fromURL(croppedDataUrl, function (img) {
+                canvas.clear();
+                changeCanvasSize(rect.width, rect.height);
+
+                activeImage = img;
+                img.set({
+                    left: canvas.width / 2,
+                    top: canvas.height / 2,
+                    originX: 'center',
+                    originY: 'center'
+                });
+
+                canvas.add(img);
+                canvas.renderAll();
+
+                cropZone = null;
+                document.getElementById('btn-apply-crop').style.display = 'none';
+                showToast('Crop applied successfully');
+            });
+        };
+
+        // ---- FILTERS ----
+        window.applyFilters = function () {
+            if (!activeImage) return;
+
+            const brightness = parseFloat(document.getElementById('filter-brightness').value);
+            const contrast = parseFloat(document.getElementById('filter-contrast').value);
+            const saturation = parseFloat(document.getElementById('filter-saturation').value);
+
+            activeImage.filters = [];
+
+            if (brightness !== 0) activeImage.filters.push(new fabric.Image.filters.Brightness({ brightness }));
+            if (contrast !== 0) activeImage.filters.push(new fabric.Image.filters.Contrast({ contrast }));
+            if (saturation !== 0) activeImage.filters.push(new fabric.Image.filters.Saturation({ saturation }));
+
+            activeImage.applyFilters();
+            canvas.renderAll();
+        };
+
+        window.resetFilters = function () {
+            document.getElementById('filter-brightness').value = 0;
+            document.getElementById('filter-contrast').value = 0;
+            document.getElementById('filter-saturation').value = 0;
+
+            if (activeImage) {
+                activeImage.filters = [];
+                activeImage.applyFilters();
+                canvas.renderAll();
+                showToast('Filters reset');
+            }
+        };
+
+        // ---- DOWNLOAD / SAVE ----
+        window.downloadImage = function () {
+            if (!activeImage) { showToast('Nothing to save'); return; }
+
+            // Remove crop zone before saving if user forgot to apply/cancel
+            if (cropZone) canvas.remove(cropZone);
+
+            const dataURL = canvas.toDataURL({
+                format: 'png',
+                quality: 1
+            });
+
+            const link = document.createElement('a');
+            link.download = `PhotoForge_${Date.now()}.png`;
+            link.href = dataURL;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            // Re-add crop zone if it existed
+            if (cropZone) canvas.add(cropZone);
+            showToast('Image downloaded successfully');
+        };
+
+        // Handle delete key to remove objects (like crop zone)
+        window.addEventListener('keydown', function (e) {
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                const activeObj = canvas.getActiveObject();
+                if (activeObj && activeObj === cropZone) {
+                    canvas.remove(cropZone);
+                    cropZone = null;
+                    document.getElementById('btn-apply-crop').style.display = 'none';
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>
